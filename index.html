@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CakeMaster Pro | Login & Order System</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root { --primary: #ff3366; --dark: #2d3436; --light: #f8f9fa; --success: #00b894; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background: var(--light); color: var(--dark); }
+
+        /* --- Auth Styling --- */
+        #authOverlay { display: flex; position: fixed; top:0; left:0; width:100%; height:100%; background:white; z-index:5000; justify-content:center; align-items:center; }
+        .auth-box { width: 90%; max-width: 400px; padding: 40px; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); text-align: center; }
+        .auth-box h2 { color: var(--primary); margin-bottom: 20px; }
+        .toggle-link { color: var(--primary); cursor: pointer; font-weight: 600; text-decoration: underline; }
+
+        /* --- Navigation --- */
+        nav { background: white; padding: 15px 8%; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 1000; }
+        .logo { font-size: 1.6rem; font-weight: 700; color: var(--primary); text-decoration: none; }
+        .user-info { display: flex; align-items: center; gap: 15px; }
+
+        .search-box { position: relative; width: 35%; }
+        .search-box input { width: 100%; padding: 10px 20px 10px 45px; border-radius: 30px; border: 1.5px solid #eee; outline: none; }
+        .search-box i { position: absolute; left: 18px; top: 13px; color: #aaa; }
+
+        /* --- Slider Styling --- */
+        .slider-container { position: relative; width: 100%; height: 450px; overflow: hidden; margin-bottom: 30px; }
+        .slide { position: absolute; width: 100%; height: 100%; opacity: 0; transition: 0.8s ease-in-out; }
+        .slide.active { opacity: 1; }
+        .slide img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.7); }
+        .slide-content { position: absolute; top: 50%; left: 10%; transform: translateY(-50%); color: white; z-index: 10; }
+        .slide-content h2 { font-size: 3.5rem; margin-bottom: 10px; animation: slideDown 0.5s forwards; }
+        .slide-content p { font-size: 1.2rem; background: var(--primary); display: inline-block; padding: 5px 15px; border-radius: 5px; }
+
+        @keyframes slideDown { from { transform: translateY(-50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .slider-btn { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.3); color: white; border: none; padding: 15px; cursor: pointer; border-radius: 50%; z-index: 20; }
+        .slider-btn:hover { background: var(--primary); }
+        .prev { left: 20px; } .next { right: 20px; }
+
+        /* --- Product Grid --- */
+        .shop-section { padding: 0 8% 40px 8%; }
+        .section-title { margin-bottom: 30px; font-size: 1.8rem; border-left: 5px solid var(--primary); padding-left: 15px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 30px; }
+        .card { background: white; border-radius: 20px; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,0.05); transition: 0.3s; border: 1px solid #f1f1f1; }
+        .card:hover { transform: translateY(-10px); }
+        .card-img { height: 180px; width: 100%; position: relative; overflow: hidden; }
+        .card-img img { width: 100%; height: 100%; object-fit: cover; }
+        .card-body { padding: 20px; }
+        .add-btn { background: var(--primary); color: white; border: none; padding: 10px; width: 100%; border-radius: 10px; cursor: pointer; font-weight: 600; margin-top: 10px; }
+
+        /* --- Sidebar & Modals --- */
+        .sidebar { position: fixed; right: -400px; top: 0; width: 380px; height: 100%; background: white; box-shadow: -10px 0 30px rgba(0,0,0,0.1); z-index: 2000; transition: 0.4s; padding: 25px; display: flex; flex-direction: column; }
+        .sidebar.active { right: 0; }
+        .cart-items-container { flex: 1; overflow-y: auto; margin-top: 20px; }
+        .item-row { display: flex; gap: 15px; margin-bottom: 15px; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .item-row img { width: 50px; height: 50px; border-radius: 8px; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 3000; justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 35px; border-radius: 25px; width: 90%; max-width: 450px; }
+        input, textarea { width: 100%; padding: 12px; margin: 8px 0; border: 1.5px solid #eee; border-radius: 10px; }
+        .logout-btn { color: #ff4757; cursor: pointer; font-size: 0.8rem; font-weight: 600; }
+
+        @media (max-width: 768px) { 
+            .slider-container { height: 300px; }
+            .slide-content h2 { font-size: 2rem; }
+            .sidebar { width: 100%; } 
+            .search-box { display: none; } 
+        }
+    </style>
+</head>
+<body>
+
+<div id="authOverlay">
+    <div class="auth-box" id="loginBox">
+        <h2>Welcome Back</h2>
+        <input type="email" id="loginEmail" placeholder="Email Address">
+        <input type="password" id="loginPass" placeholder="Password">
+        <button class="add-btn" onclick="handleLogin()">Login Now</button>
+        <p style="margin-top:20px;">New here? <span class="toggle-link" onclick="toggleAuth()">Sign Up</span></p>
+    </div>
+    <div class="auth-box" id="signupBox" style="display: none;">
+        <h2>Create Account</h2>
+        <input type="text" id="newName" placeholder="Full Name">
+        <input type="email" id="newEmail" placeholder="Email Address">
+        <input type="password" id="newPass" placeholder="Create Password">
+        <button class="add-btn" onclick="handleSignup()">Sign Up</button>
+        <p style="margin-top:20px;">Have account? <span class="toggle-link" onclick="toggleAuth()">Login</span></p>
+    </div>
+</div>
+
+<nav>
+    <a href="#" class="logo">Cake<span>Master</span></a>
+    <div class="search-box">
+        <i class="fas fa-search"></i>
+        <input type="text" id="cakeSearch" placeholder="Search cakes..." onkeyup="searchCakes()">
+    </div>
+    <div class="user-info">
+        <div style="text-align: right;">
+            <span class="user-name" id="displayUserName">Guest</span><br>
+            <span class="logout-btn" onclick="handleLogout()">Logout</span>
+        </div>
+        <div class="cart-icon" onclick="toggleCart()" style="position:relative; cursor:pointer;">
+            <i class="fas fa-shopping-cart"></i>
+            <span id="cartCount" style="position:absolute; top:-8px; right:-10px; background:var(--primary); color:white; border-radius:50%; padding:2px 6px; font-size:0.7rem; font-weight:bold;">0</span>
+        </div>
+    </div>
+</nav>
+
+<div class="slider-container">
+    <div class="slide active">
+        <img src="https://images.unsplash.com/photo-1535141192574-5d4897c12636?auto=format&fit=crop&w=1300&q=80" alt="Cake 1">
+        <div class="slide-content">
+            <h2>Delicious Vanilla</h2>
+            <p>Flat 20% OFF on first order</p>
+        </div>
+    </div>
+    <div class="slide">
+        <img src="https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=1300&q=80" alt="Cake 2">
+        <div class="slide-content">
+            <h2>Dark Chocolate</h2>
+            <p>The best truffle in town</p>
+        </div>
+    </div>
+    <div class="slide">
+        <img src="https://images.unsplash.com/photo-1606312619070-d48b4c652a52?auto=format&fit=crop&w=1300&q=80" alt="Cake 3">
+        <div class="slide-content">
+            <h2>Party Specials</h2>
+            <p>Order now for midnight delivery</p>
+        </div>
+    </div>
+    <button class="slider-btn prev" onclick="changeSlide(-1)"><i class="fas fa-chevron-left"></i></button>
+    <button class="slider-btn next" onclick="changeSlide(1)"><i class="fas fa-chevron-right"></i></button>
+</div>
+
+<div class="shop-section">
+    <h2 class="section-title">Our Premium Collection</h2>
+    <div class="grid" id="productGrid"></div>
+</div>
+
+<div class="sidebar" id="cartSidebar">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2>My Cart</h2>
+        <i class="fas fa-times" onclick="toggleCart()" style="cursor:pointer;"></i>
+    </div>
+    <div class="cart-items-container" id="cartList"></div>
+    <div style="border-top:1px solid #eee; padding-top:20px;">
+        <div style="display:flex; justify-content:space-between; font-weight:700; margin-bottom:15px;">
+            <span>Total:</span> <span id="grandTotal">₹0</span>
+        </div>
+        <button class="add-btn" style="padding:15px" onclick="openCheckout()">Checkout</button>
+    </div>
+</div>
+
+<div class="modal" id="orderModal">
+    <div class="modal-content">
+        <h2>🏠 Delivery Info</h2>
+        <input type="tel" id="custPhone" placeholder="WhatsApp Number">
+        <textarea id="custAddr" rows="3" placeholder="Full Address"></textarea>
+        <button class="add-btn" style="background:var(--success)" onclick="sendWhatsApp()">Order on WhatsApp</button>
+        <button onclick="closeCheckout()" style="background:none; border:none; width:100%; color:red; margin-top:10px; cursor:pointer;">Cancel</button>
+    </div>
+</div>
+
+<script>
+    // --- AUTH & SLIDER LOGIC ---
+    let currentUser = JSON.parse(localStorage.getItem('cakeUser')) || null;
+    let slideIndex = 0;
+
+    window.onload = () => {
+        if(currentUser) {
+            document.getElementById('authOverlay').style.display = 'none';
+            document.getElementById('displayUserName').innerText = currentUser.name;
+        }
+        setInterval(() => changeSlide(1), 4000); // Auto Slide every 4s
+    };
+
+    function changeSlide(n) {
+        const slides = document.querySelectorAll('.slide');
+        slides[slideIndex].classList.remove('active');
+        slideIndex = (slideIndex + n + slides.length) % slides.length;
+        slides[slideIndex].classList.add('active');
+    }
+
+    function toggleAuth() {
+        document.getElementById('loginBox').style.display = document.getElementById('loginBox').style.display === 'none' ? 'block' : 'none';
+        document.getElementById('signupBox').style.display = document.getElementById('signupBox').style.display === 'none' ? 'block' : 'none';
+    }
+
+    function handleSignup() {
+        const name = document.getElementById('newName').value;
+        if(!name) return alert("Enter Name");
+        currentUser = { name, email: document.getElementById('newEmail').value };
+        localStorage.setItem('cakeUser', JSON.stringify(currentUser));
+        location.reload();
+    }
+
+    function handleLogin() {
+        const email = document.getElementById('loginEmail').value;
+        currentUser = { name: email.split('@')[0], email };
+        localStorage.setItem('cakeUser', JSON.stringify(currentUser));
+        location.reload();
+    }
+
+    function handleLogout() { localStorage.removeItem('cakeUser'); location.reload(); }
+
+    // --- SHOP LOGIC ---
+    const products = [
+        { id: 1, name: "Choco Truffle", price: 599, img: "https://images.unsplash.com/photo-1578985545062-69928b1d9587" },
+        { id: 2, name: "Red Velvet", price: 750, img: "https://images.unsplash.com/photo-1616541823729-00fe0aacd32c" }, // Fixed Card 2
+        { id: 3, name: "Strawberry Cloud", price: 450, img: "https://images.unsplash.com/photo-1464349095431-e9a21285b5f3" },
+        { id: 4, name: "Eggless Vanilla", price: 399, img: "https://images.unsplash.com/photo-1535141192574-5d4897c12636" },
+        { id: 5, name: "Black Forest", price: 499, img: "https://images.unsplash.com/photo-1606312619070-d48b4c652a52" },
+        { id: 6, name: "Fruit Paradise", price: 650, img: "https://images.unsplash.com/photo-1519340241574-2dec39624824" }, // Fixed Card 6
+        { id: 7, name: "Butterscotch", price: 520, img: "https://images.unsplash.com/photo-1557925923-33b27f891f88" },
+        { id: 8, name: "Mango Delight", price: 580, img: "https://images.unsplash.com/photo-1535254973040-607b474cb50d" },
+        { id: 9, name: "Kitkat Loaded", price: 899, img: "https://images.unsplash.com/photo-1562777717-dc6984f65a63" },
+        { id: 10, name: "Coffee Mocha", price: 620, img: "https://images.unsplash.com/photo-1559620192-032c4bc4674e" },
+        { id: 11, name: "White Forest", price: 480, img: "https://images.unsplash.com/photo-1565958011703-44f9829ba187" },
+        { id: 12, name: "Blueberry", price: 799, img: "https://images.unsplash.com/photo-1614707267537-b85aaf00c4b7" }
+    ];
+
+    let cart = [];
+
+    function renderShop(data) {
+        document.getElementById('productGrid').innerHTML = data.map(p => `
+            <div class="card">
+                <div class="card-img"><img src="${p.img}?auto=format&fit=crop&w=400"></div>
+                <div class="card-body">
+                    <h3>${p.name}</h3>
+                    <p style="font-weight:700; color:var(--primary);">₹${p.price}</p>
+                    <button class="add-btn" onclick="addToCart(${p.id})">Add to Cart</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function searchCakes() {
+        const q = document.getElementById('cakeSearch').value.toLowerCase();
+        renderShop(products.filter(p => p.name.toLowerCase().includes(q)));
+    }
+
+    function addToCart(id) { cart.push(products.find(p => p.id === id)); updateCart(); }
+    function removeFromCart(i) { cart.splice(i, 1); updateCart(); }
+
+    function updateCart() {
+        document.getElementById('cartCount').innerText = cart.length;
+        let total = 0;
+        document.getElementById('cartList').innerHTML = cart.map((item, i) => {
+            total += item.price;
+            return `<div class="item-row"><img src="${item.img}"> <div style="flex:1"><h4>${item.name}</h4><p>₹${item.price}</p></div> <i class="fas fa-trash" style="color:red; cursor:pointer" onclick="removeFromCart(${i})"></i></div>`;
+        }).join('');
+        document.getElementById('grandTotal').innerText = `₹${total}`;
+    }
+
+    function toggleCart() { document.getElementById('cartSidebar').classList.toggle('active'); }
+    function openCheckout() { if(cart.length > 0) document.getElementById('orderModal').style.display='flex'; }
+    function closeCheckout() { document.getElementById('orderModal').style.display='none'; }
+
+    function sendWhatsApp() {
+        const phone = document.getElementById('custPhone').value;
+        const addr = document.getElementById('custAddr').value;
+        if(!phone || !addr) return alert("Fill details");
+        window.open(`https://wa.me/919000000000?text=Order from ${currentUser.name}%0AAddress: ${addr}%0ATotal: ${document.getElementById('grandTotal').innerText}`);
+    }
+
+    renderShop(products);
+</script>
+</body>
+</html>
